@@ -1,0 +1,58 @@
+:root{
+  --bg:#ffffff;
+  --text:#111;
+  --muted:#666;
+  --accent:#2f9bd6;
+  --bot:#85c47a;
+  --user:#6fb9e8;
+}
+
+body{
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 24px;
+}
+
+.container{ max-width:900px; margin:0 auto; }
+
+h1{ margin: 0 0 12px 0; font-size:1.6rem; }
+
+.controls { display:flex; gap:8px; margin-bottom:10px; }
+.controls input[type="text"], #inputText {
+  flex:1;
+  padding:10px;
+  border-radius:6px;
+  border:1px solid #ddd;
+  font-size:16px;
+}
+.controls button {
+  padding:10px 12px;
+  border-radius:6px;
+  border:none;
+  background:var(--accent);
+  color:white;
+  cursor:pointer;
+  font-weight:600;
+}
+.controls button.voice { background:#4caf50; }
+
+.meta { color:var(--muted); font-size:13px; margin-bottom:12px; }
+
+.messages {
+  border-top:1px solid #eee;
+  padding-top:12px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  max-height:60vh;
+  overflow:auto;
+}
+
+.msg { padding:10px; border-radius:10px; max-width:86%; }
+.msg .who { font-weight:700; display:block; margin-bottom:6px; font-size:13px; color:var(--muted); }
+.msg.user { background: #e6f7ff; align-self:flex-end; color:#003; }
+.msg.bot  { background: #f4fff0; align-self:flex-start; color:#013400; }
+.msg.system { background:transparent; color:var(--muted); font-style:italic; align-self:center; }
+.error { color:crimson; font-weight:700; }
