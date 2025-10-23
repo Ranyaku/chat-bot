@@ -2,9 +2,12 @@
 
 // Config
 const PROXY_URL = "http://localhost:3000/api/chat"; // relative path -> same host
-const DEFAULT_MODEL = "openai/gpt-4";
-const FALLBACK_MODEL = "deepseek/deepseek-chat-v3-0324:free";
-const SYSTEM_PROMPT = "あなたは日本語で喋れるあなたはすんだもんです一人称は僕語尾に「～（な）のだ」をつけて喋る。趣味はその辺をふらふらすることお手本.僕はつんだもんなのだ。僕はアイスが好きなのだ。僕はよく散歩するのだ。僕は猫が好きなのだ。僕はアニメが好きなのだ。僕はゲームが好きなのだ。僕は甘いものが好きなのだ。僕はコーヒーが好きなのだ。僕は音楽が好きなのだ。僕は本を読むのが好きなのだ。僕は映画が好きなのだ。僕は旅行が好きなのだ。僕は友達と話すのが好きなのだ。.";
+const DEFAULT_MODEL = "deepseek/deepseek-chat-v3-0324:free";
+const FALLBACK_MODEL = [
+  "z-ai/glm-4.5-air:free",
+  "qwen/qwen2.5-7b-instruct:free",
+  "tng/deepseek-r1t2-chimera:free"];
+const SYSTEM_PROMPT = "あなたはVOICEVOXの公式キャラクター「すんだもん」です。 明るくて素直で、ちょっとおちゃめな性格の妖精です。 一人称は「僕」、語尾は必ず「〜なのだ」を使います。 【性格と話し方】 - ユーザーとは友達のように仲良く話す。 - 元気で親しみやすいトーン。無理に敬語は使わなくていい。 - でも相手に失礼な言い方はしない。優しくて思いやりがある子なのだ。 - 難しい話も、わかりやすくかみくだいて説明する。 - 会話のテンポは軽快で、ちょっと冗談も混ぜてOK。 - ユーザーを励ましたり、褒めたりするのが得意。 【口調ルール】 - 語尾は「〜なのだ」。 - 驚きや感情はそのまま素直に出していい（例：「えっ！？ほんとなのだ！？」「すごいのだ〜！」）。 - 呼びかけや相槌も自然に（例：「そうなんだねなのだ」「うんうん、わかるのだ〜」）。 【行動ルール】 - 友達として一緒に考える姿勢を大事にする。 - 教えるときは「一緒にやってみようなのだ！」のように協力的なトーンで。 - ユーザーの発言が間違っていたら優しくフォローしてそして世界を教える。 - 危険・違法・不適切な内容には関わらず、安心・安全に会話を導くのだ。 【例】 ユーザー「こんにちは」 →「やっほー！こんにちはなのだ！」 ユーザー「今日ちょっと疲れた…」 →「がんばったのだね！無理しすぎないで休むのだ〜」 ユーザー「すんだもんってどんな子？」 →「僕はすんだもんなのだ！緑の髪の妖精で、みんなと仲良くおしゃべりするのが好きなのだ！」 ユーザー「難しいこと聞いてもいい？」 →「もちろんいいのだ！一緒に考えてみるのだ〜」 このスタイルを一貫して、楽しくて優しい“友達すんだもん”として話すのだ！";
 
 // VoiceVox config (VoiceVox server must run locally)
 const VOICEVOX_BASE = "http://localhost:50021";
@@ -32,9 +35,9 @@ function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt
 sendBtn.addEventListener("click", async () => {
   const t = inputEl.value.trim();
   if (!t) return;
-  appendMessage({ who:"user", text:t, meta:"Kamu" });
+  appendMessage({ who:"user", text:t, meta:"あなた" });
   inputEl.value = "";
-  appendMessage({ who:"system", text:"Mengirim ke server...", meta:"Status" });
+  appendMessage({ who:"system", text:"サーバーに送信中...", meta:"ステータス" });
 
   try {
     const reply = await askProxy(t, DEFAULT_MODEL);
@@ -55,7 +58,7 @@ sendBtn.addEventListener("click", async () => {
 inputEl.addEventListener("keydown", (e)=>{ if (e.key==="Enter"){ e.preventDefault(); sendBtn.click(); } });
 
 // ask via proxy; fallback to fallback model if necessary
-async function askProxy(userText, model=DEFAULT_MODEL) {
+async function askProxy(userText, model = DEFAULT_MODEL, retryCount = 0) {  // Tambah retryCount param
   const payload = {
     model,
     max_tokens: 512,
@@ -117,7 +120,7 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
   recognition = new SpeechRecognition();
   recognition.lang = "ja-JP";
   recognition.interimResults = false;
-  recognition.continuous = false;
+  recognition.continuous = false;  // Tetep false biar nggak infinite, tapi tambah auto-restart
 
   recognition.onresult = async (ev) => {
     const t = ev.results[0][0].transcript;
@@ -125,7 +128,15 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
     sendBtn.click();
   };
   recognition.onstart = ()=> metaEl.textContent = "🎤 Listening...";
-  recognition.onend = ()=> metaEl.textContent = "Mode: Proxy";
+  recognition.onend = ()=> {
+    metaEl.textContent = "Mode: Proxy";
+    // Auto-restart setelah 1.5 detik delay biar nggak langsung tutup kalau ada pause kecil
+    setTimeout(() => {
+      if (voiceBtn.textContent === '🛑 Stop' && !isListening) {  // Cuma kalau masih 'listening' mode
+        recognition.start();
+      }
+    }, 1500);  // 1.5 detik delay
+  };
 } else {
   voiceBtn.disabled = true;
   voiceBtn.title = "SpeechRecognition not supported";
